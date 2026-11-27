@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Isometrías en el plano</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: estudio tranquilo de noche, preciso, en voseo
+   IDEA: hoja cuadriculada oscura donde las figuras se deslizan, giran y se dan vuelta como un papel
+   PICTURE: el plano con la figura original en blanco y su imagen en coral, con vector, centro o eje en lavanda
+   COLOUR and TYPE: azul noche, blanco, coral de acento, lavanda para los elementos; Inter
+   LAYOUT: título y pestañas arriba, plano a la izquierda con su línea de tiempo, panel a la derecha; en celular se apilan */
+:root{color-scheme:dark;--bg:#0d111a;--panel:#131925;--line:#242d3d;--ink:#e8ebf2;--mute:#8a93a6;--coral:#ff7a59;--lav:#e1e4ff;--el:#b8c0ff;--ok:#5fd39b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:28px 28px;color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1180px;margin:auto;padding:22px max(4vw,14px) 48px}
+h1{font-size:clamp(26px,4vw,36px);line-height:1.08;margin:0;font-weight:700;text-wrap:balance}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 18px}
+.tab,.btn,.opt{font:inherit;cursor:pointer;border:1px solid #2a3344;background:#161c28;color:#cfd5e1;border-radius:10px}
+.tab{padding:0 14px;min-height:42px;font-size:14px}
+.tab[aria-selected=true],.opt.on{background:var(--lav);color:#121826;border-color:var(--lav)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--coral);outline-offset:2px}
+.grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+.left{display:flex;flex-direction:column;gap:8px}
+.fig{position:relative;background:#111723;border:1px solid var(--line);border-radius:14px;aspect-ratio:1/.92;overflow:hidden}
+.fig svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;user-select:none}
+.tag{position:absolute;top:10px;left:14px;right:14px;font-size:13px;color:var(--coral);font-weight:600;pointer-events:none}
+.ctl{display:flex;align-items:center;gap:10px}
+.ctl .btn{width:48px;padding:0}
+.side{display:flex;flex-direction:column;gap:10px}
+.bar{height:4px;background:#222a39;border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--coral);transition:width .3s}
+.small{font-size:13px;color:var(--mute)}
+h2{font-size:20px;margin:2px 0 0}
+.eq{font-size:clamp(20px,2.8vw,26px);font-weight:700}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px 14px;font-size:14.5px}
+.card h4{margin:0 0 3px;font-size:13px;color:var(--mute);font-weight:600}
+.card.key{background:var(--lav);color:#151b2a;border-color:var(--lav)}.card.key h4{color:#50577a}
+.card table{border-collapse:collapse;width:100%;font-size:13.5px;margin-top:4px}
+.card td,.card th{padding:4px 6px;border-bottom:1px solid #2a3344;text-align:left;vertical-align:top}
+.card th{color:var(--mute);font-weight:600}
+.nav{display:grid;grid-template-columns:1fr 1.4fr;gap:10px}
+.btn{min-height:44px;padding:0 16px;font-weight:600;font-size:15px}
+.btn.pri{background:var(--coral);border-color:var(--coral);color:#fff}
+.btn:disabled{opacity:.45;cursor:default}
+.row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.row>b{min-width:30px;font-size:14px}
+.opt{min-width:44px;min-height:40px;padding:0 12px;font-size:14px}
+.lbl{font-weight:600;font-size:14px;margin-top:4px}
+input[type=range]{flex:1;accent-color:var(--coral);height:32px;min-width:110px}
+.val{width:64px;text-align:right;font-size:14px;color:var(--mute)}
+.fb{display:none}.fb.on{display:block}.fb.good{border-color:var(--ok)}.fb.bad{border-color:var(--coral)}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pane[hidden]{display:none}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Isometrías: mover sin deformar</h1>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" data-tab="teoria" aria-selected="true">1 · Teoría</button>
+    <button class="tab" role="tab" data-tab="ejercicios" aria-selected="false">2 · Ejercicios</button>
+    <button class="tab" role="tab" data-tab="laboratorio" aria-selected="false">3 · Laboratorio</button>
+  </div>
+
+  <section class="pane" id="p-teoria">
+    <div class="grid">
+      <div class="left">
+        <div class="fig"><svg id="svT" viewBox="-7.6 -7 15.2 14"></svg><div class="tag" id="tagT"></div></div>
+        <div class="ctl"><button class="btn" id="plT" aria-label="Pausa">❚❚</button><input type="range" id="tT" min="0" max="1" step="0.01" value="0" aria-label="Avance del movimiento"></div>
+      </div>
+      <div class="side">
+        <div class="bar"><i id="barT"></i></div>
+        <div class="small" id="pasoT"></div>
+        <h2 id="nameT"></h2>
+        <div class="eq" id="eqT"></div>
+        <div class="card"><h4>Qué ves</h4><div id="veT"></div></div>
+        <div class="card"><h4>Por qué</h4><div id="pqT"></div></div>
+        <div class="card key"><h4>Para recordar</h4><div id="rcT"></div></div>
+        <div class="nav"><button class="btn" id="prevT">← Anterior</button><button class="btn pri" id="nextT">Siguiente →</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="pane" id="p-ejercicios" hidden>
+    <div class="grid">
+      <div class="left">
+        <div class="fig"><svg id="svE" viewBox="-7.6 -7 15.2 14"></svg><div class="tag" id="tagE" style="color:#8a93a6"></div></div>
+        <div class="ctl" id="ctlE" hidden><button class="btn" id="plE" aria-label="Ver de nuevo">↺</button><input type="range" id="tE" min="0" max="1" step="0.01" value="1" aria-label="Avance del movimiento"></div>
+      </div>
+      <div class="side">
+        <div class="row"><button class="opt" data-m="cual">¿Cuál es?</button><button class="opt" data-m="dato">Encontrá el dato</button><button class="opt on" data-m="todo">Todo</button><span style="margin-left:6px;font-weight:600" id="scoreE"></span></div>
+        <div id="askE"></div>
+        <div class="opts" id="optsE"></div>
+        <div class="row" id="angE"></div>
+        <button class="btn pri" id="chkE">Comprobar</button>
+        <button class="btn pri" id="newE">Otro ejercicio →</button>
+        <div class="card fb" id="fbE"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="pane" id="p-laboratorio" hidden>
+    <div class="grid">
+      <div class="left">
+        <div class="fig"><svg id="svL" viewBox="-7.6 -7 15.2 14"></svg><div class="tag" id="tagL" style="color:#8a93a6">Arrastrá la figura y los puntos lavanda</div></div>
+        <div class="ctl"><button class="btn" id="plL" aria-label="Reproducir">▶</button><input type="range" id="tL" min="0" max="1" step="0.01" value="1" aria-label="Avance del movimiento"></div>
+      </div>
+      <div class="side" id="labSide">
+        <div class="card" id="infoL"></div>
+        <div class="lbl">Isometría</div>
+        <div class="row" id="typL"></div>
+        <div class="lbl">Figura</div>
+        <div class="row" id="polL"></div>
+        <div class="row"><b>Tamaño</b><input type="range" id="rL" min="0.8" max="3" step="0.1" aria-label="Tamaño"><span class="val" id="rvL"></span></div>
+        <div class="row"><b>Girar</b><input type="range" id="roL" min="0" max="355" step="5" aria-label="Girar la figura original"><span class="val" id="rovL"></span></div>
+        <div class="row" id="angRowL"><b>Ángulo</b><input type="range" id="aL" min="-180" max="180" step="5" aria-label="Ángulo de rotación"><span class="val" id="avL"></span></div>
+        <div class="row"><b>Copias</b><input type="range" id="kL" min="1" max="10" step="1" aria-label="Cantidad de copias"><span class="val" id="kvL"></span></div>
+        <div class="row"><button class="opt" id="trL">Rastro</button><button class="opt" data-pre="roseton">Rosetón</button><button class="opt" data-pre="friso">Friso</button><button class="opt" data-pre="espejo">Espejo</button></div>
+      </div>
+    </div>
+  </section>
+</div>
+<script>
+{
+const PI=Math.PI,LET='ABCDEF',PR='′',NAMES=['','','','Triángulo','Cuadrado','Pentágono','Hexágono'];
+const ISO={tras:'Traslación',rot:'Rotación',cen:'Simetría central',ax:'Simetría axial'};
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $=id=>document.getElementById(id);
+const fmt=n=>{const r=Math.round(n*100)/100;return(r<0?'−':'')+String(Math.abs(r)).replace('.',',')};
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+const cen=V=>[V.reduce((s,p)=>s+p[0],0)/V.length,V.reduce((s,p)=>s+p[1],0)/V.length];
+const area=V=>V.reduce((s,p,i)=>{const q=V[(i+1)%V.length];return s+p[0]*q[1]-q[0]*p[1]},0)/2;
+const rotP=(p,c,a)=>{const s=Math.sin(a),co=Math.cos(a),x=p[0]-c[0],y=p[1]-c[1];return[c[0]+x*co-y*s,c[1]+x*s+y*co]};
+const verts=(n,c,r,rot)=>Array.from({length:n},(_,i)=>{const a=(90+rot+360*i/n)*PI/180;return[c[0]+r*Math.cos(a),c[1]+r*Math.sin(a)]});
+function apply(op,p,t){
+  switch(op.type){
+    case'tras':return[p[0]+op.v[0]*t,p[1]+op.v[1]*t];
+    case'rot':return rotP(p,op.c,op.a*PI/180*t);
+    case'cen':return rotP(p,op.c,PI*t);
+    case'ax':{const l=Math.hypot(...op.d)||1,d=[op.d[0]/l,op.d[1]/l],n=[-d[1],d[0]],w=sub(p,op.p),s=w[0]*n[0]+w[1]*n[1],f=[p[0]-s*n[0],p[1]-s*n[1]],k=s*Math.cos(PI*t);return[f[0]+k*n[0],f[1]+k*n[1]]}
+  }
+}
+const img=(op,V,t=1)=>V.map(p=>apply(op,p,t));
+
+/* ---- dibujo SVG ---- */
+const S=x=>(+x).toFixed(3),P=p=>`${S(p[0])},${S(-p[1])}`,NS='vector-effect="non-scaling-stroke"';
+const GRID=(()=>{let s='';for(let i=-7;i<=7;i++){s+=`<line x1="${i}" y1="-7" x2="${i}" y2="7" stroke="rgba(255,255,255,.06)" stroke-width="1" ${NS}/><line x1="-7.6" y1="${i}" x2="7.6" y2="${i}" stroke="rgba(255,255,255,.06)" stroke-width="1" ${NS}/>`}
+  s+=`<line x1="-7.6" y1="0" x2="7.6" y2="0" stroke="rgba(150,160,180,.4)" stroke-width="1" ${NS}/><line x1="0" y1="-7" x2="0" y2="7" stroke="rgba(150,160,180,.4)" stroke-width="1" ${NS}/>`;
+  s+=`<text x="7.2" y="-0.25" font-size=".42" fill="#8a93a6" font-weight="600">x</text><text x="0.22" y="-6.55" font-size=".42" fill="#8a93a6" font-weight="600">y</text>`;
+  for(const i of[-6,-4,-2,2,4,6])s+=`<text x="${i}" y=".55" font-size=".36" fill="#5f6879" text-anchor="middle">${fmt(i)}</text><text x="-.25" y="${-i+.11}" font-size=".36" fill="#5f6879" text-anchor="end">${fmt(i)}</text>`;
+  return s})();
+const line=(a,b,col,w=1.5,dash='')=>`<line x1="${S(a[0])}" y1="${S(-a[1])}" x2="${S(b[0])}" y2="${S(-b[1])}" stroke="${col}" stroke-width="${w}" ${dash?`stroke-dasharray="${dash}"`:''} stroke-linecap="round" ${NS}/>`;
+const text=(p,t,col,sz=.52)=>`<text x="${S(p[0])}" y="${S(-p[1])}" font-size="${sz}" fill="${col}" font-weight="600" text-anchor="middle" dominant-baseline="central" paint-order="stroke" stroke="#111723" stroke-width=".12">${t}</text>`;
+const dot=(p,col,r=.13)=>`<circle cx="${S(p[0])}" cy="${S(-p[1])}" r="${r}" fill="${col}"/>`;
+function arrow(a,b,col,w=2.2,lab=''){const d=sub(b,a),l=Math.hypot(...d);if(l<1e-6)return'';const u=[d[0]/l,d[1]/l],n=[-u[1],u[0]],h=Math.min(.38,l*.4),bs=[b[0]-u[0]*h,b[1]-u[1]*h];
+  return line(a,bs,col,w)+`<polygon points="${P(b)} ${P([bs[0]+n[0]*h*.55,bs[1]+n[1]*h*.55])} ${P([bs[0]-n[0]*h*.55,bs[1]-n[1]*h*.55])}" fill="${col}"/>`+(lab?text([(a[0]+b[0])/2+n[0]*.4,(a[1]+b[1])/2+n[1]*.4],lab,col):'')}
+function arc(c,r,a0,da,col,dash='4 4',w=1.5){if(Math.abs(da)<1e-6)return'';const pts=[];for(let i=0;i<=40;i++){const a=a0+da*i/40;pts.push([c[0]+r*Math.cos(a),c[1]+r*Math.sin(a)])}
+  return`<polyline points="${pts.map(P).join(' ')}" fill="none" stroke="${col}" stroke-width="${w}" stroke-dasharray="${dash}" ${NS}/>`}
+function orient(V,col){const c=cen(V),R=Math.min(...V.map(v=>dist(v,c)))*.36,sg=area(V)>0?1:-1,a0=-PI/3,da=sg*4*PI/3,pts=[];
+  for(let i=0;i<=24;i++){const a=a0+da*i/24;pts.push([c[0]+R*Math.cos(a),c[1]+R*Math.sin(a)])}
+  const a=a0+da,e=pts[24],tg=[-Math.sin(a)*sg,Math.cos(a)*sg],nr=[Math.cos(a),Math.sin(a)],h=R*.55;
+  return`<polyline points="${pts.map(P).join(' ')}" fill="none" stroke="${col}" stroke-width="1.6" ${NS}/><polygon points="${P([e[0]+tg[0]*h,e[1]+tg[1]*h])} ${P([e[0]+nr[0]*h*.45,e[1]+nr[1]*h*.45])} ${P([e[0]-nr[0]*h*.45,e[1]-nr[1]*h*.45])}" fill="${col}"/>`}
+function poly(V,o){const col=o.col,c=cen(V);
+  let s=`<polygon points="${V.map(P).join(' ')}" fill="${o.fill}" stroke="${col}" stroke-width="${o.w||2.2}" stroke-linejoin="round" ${o.dash?'stroke-dasharray="6 5"':''} opacity="${o.op??1}" ${NS} ${o.h?`data-h="${o.h}" style="cursor:grab"`:''}/>`;
+  if(o.op===undefined||o.op>.6){s+=dot(V[0],col,.12);if(o.lab!==false)V.forEach((v,i)=>{const d=sub(v,c),l=Math.hypot(...d)||1;s+=text([v[0]+d[0]/l*.5,v[1]+d[1]/l*.5],LET[i]+PR.repeat(o.k||0),col)});if(o.orient!==false)s+=orient(V,col)}
+  return s}
+const WHITE={col:'#e8ebf2',fill:'rgba(232,235,242,.07)'},CORAL={col:'#ff7a59',fill:'rgba(255,122,89,.17)'},EL='#b8c0ff',ELd='rgba(184,192,255,.55)';
+function element(op,V,W){
+  switch(op.type){
+    case'tras':return arrow(cen(V),cen(W),EL,2.4,'v');
+    case'rot':case'cen':return dot(op.c,EL,.16)+text([op.c[0]-.38,op.c[1]-.38],'O',EL);
+    case'ax':{const l=Math.hypot(...op.d),d=[op.d[0]/l,op.d[1]/l],a=[op.p[0]-d[0]*30,op.p[1]-d[1]*30],b=[op.p[0]+d[0]*30,op.p[1]+d[1]*30];
+      const lp=[op.p[0]+d[0]*5.4-d[1]*.4,op.p[1]+d[1]*5.4+d[0]*.4];return line(a,b,EL,2.2)+text(lp,'e',EL)}
+  }return''}
+function corr(op,V,W){let s='';
+  if(op.type==='tras')V.forEach((p,i)=>s+=line(p,W[i],ELd,1.2,'4 5'));
+  if(op.type==='cen')V.forEach((p,i)=>s+=line(p,W[i],ELd,1.2,'4 5'));
+  if(op.type==='rot'){const r=dist(V[0],op.c),a0=Math.atan2(V[0][1]-op.c[1],V[0][0]-op.c[0]);
+    s+=line(op.c,V[0],ELd,1.2,'4 5')+line(op.c,W[0],ELd,1.2,'4 5')+arc(op.c,r,a0,op.a*PI/180,EL);
+    const am=a0+op.a*PI/360,rr=Math.min(1.1,r*.45);s+=arc(op.c,rr,a0,op.a*PI/180,EL,'',1.5)+text([op.c[0]+(rr+.45)*Math.cos(am),op.c[1]+(rr+.45)*Math.sin(am)],Math.abs(op.a)+'°',EL,.4)}
+  if(op.type==='ax'){const l=Math.hypot(...op.d),d=[op.d[0]/l,op.d[1]/l],n=[-d[1],d[0]];
+    V.forEach((p,i)=>s+=line(p,W[i],ELd,1.2,'4 5'));
+    const f=[(V[0][0]+W[0][0])/2,(V[0][1]+W[0][1])/2],q=.22,a=[f[0]+d[0]*q,f[1]+d[1]*q],b=[a[0]+n[0]*q,a[1]+n[1]*q],c=[f[0]+n[0]*q,f[1]+n[1]*q];
+    s+=`<polyline points="${P(a)} ${P(b)} ${P(c)}" fill="none" stroke="${EL}" stroke-width="1.4" ${NS}/>`}
+  return s}
+function scene(V,ops,t,o={}){
+  const F=[V];ops.forEach(op=>F.push(img(op,F.at(-1))));const m=ops.length;
+  let seg=Math.min(m-1,Math.floor(t*m)),lt=t*m-seg;if(t>=1){seg=m-1;lt=1}
+  let s=GRID;
+  if(o.el!==false)ops.forEach((op,k)=>s+=element(op,F[k],F[k+1]));
+  if(t>=1&&o.corr!==false&&m===1)s+=corr(ops[0],F[0],F[1]);
+  if(t>=1&&o.extra)s+=o.extra(F);
+  for(let k=1;k<=seg;k++)s+=poly(F[k],{...CORAL,dash:1,op:.55,k});
+  s+=poly(V,WHITE);
+  s+=poly(F[seg].map(p=>apply(ops[seg],p,lt)),{...CORAL,k:seg+1});
+  return s}
+
+/* ---- animación ---- */
+class Anim{constructor(dur=2200,hold=1600,loop=true){this.dur=dur;this.hold=hold;this.loop=loop;this.play=!reduce;this.t=reduce?1:0;this.start=performance.now()}
+  tick(now){if(!this.play)return this.t;let e=Math.max(0,now-this.start);if(this.loop)e%=this.dur+this.hold;this.t=Math.min(1,e/this.dur);if(!this.loop&&this.t>=1)this.play=false;return this.t}
+  cycle(now){return this.loop&&this.play?Math.floor(Math.max(0,now-this.start)/(this.dur+this.hold)):0}
+  restart(){this.start=performance.now();this.play=true;this.t=0}
+  set(t){this.t=t;this.play=false}
+  resume(){if(this.t>=1)return this.restart();this.start=performance.now()-this.t*this.dur;this.play=true}}
+function bindCtl(btn,range,anim,onChange){
+  btn.onclick=()=>{anim.play?anim.set(anim.t):anim.resume();onChange&&onChange()};
+  range.oninput=()=>{anim.set(+range.value);onChange&&onChange()};
+  return()=>{btn.textContent=anim.play?'❚❚':'▶';btn.setAttribute('aria-label',anim.play?'Pausa':'Reproducir');range.value=anim.t}}
+
+/* ---- Teoría ---- */
+const ax=(p,d)=>({type:'ax',p,d});
+const STEPS=[
+ {name:'¿Qué es una isometría?',P:[4,[-3.5,1.5],1.6,10],ops:[{type:'rot',c:[0,-1],a:-90}],f:'AB = A′B′ · BC = B′C′ · …',
+  ve:'Un cuadrado que se mueve a otro lugar del plano y llega entero.',pq:'Iso = igual, metría = medida. Una isometría mueve todos los puntos del plano sin cambiar ninguna distancia: los lados y los ángulos de la figura quedan iguales.',rc:'Cambia el lugar (y a veces el sentido), nunca la forma ni el tamaño.'},
+ {name:'Traslación',P:[3,[-4,-2.5],1.7,15],ops:[{type:'tras',v:[7,4]}],f:'(x; y) → (x + 7; y + 4)',
+  ve:'El triángulo se desliza sin girar.',pq:'Todos los puntos se mueven con el mismo vector v: misma dirección, mismo sentido y misma longitud. Por eso AA′, BB′ y CC′ son paralelos e iguales.',rc:'Necesitás un vector. No gira ni se da vuelta: cada lado queda paralelo a su imagen.'},
+ {name:'Rotación (giro)',P:[5,[3.5,-1.5],1.6,0],ops:[{type:'rot',c:[0,0],a:90}],f:'(x; y) → (−y; x)',
+  ve:'El pentágono gira 90° alrededor del origen O.',pq:'Cada punto recorre un arco de circunferencia con centro O. Por eso OA = OA′, y el ángulo AOA′ mide lo mismo para todos los vértices.',rc:'Necesitás centro y ángulo. Ángulo positivo = antihorario.'},
+ {name:'Girar sobre un vértice',P:[4,[-1,-1.5],2,0],ops:[{type:'rot',c:'A',a:-90}],f:'centro A, 90° horario',
+  ve:'El cuadrado gira clavado en su vértice A, como una puerta en su bisagra.',pq:'El centro puede ser cualquier punto, incluso uno de la figura. Ese punto es el único que no se mueve: A = A′.',rc:'El centro de giro es un punto fijo: queda en su lugar.'},
+ {name:'Simetría central',P:[3,[-3,2],1.8,0],ops:[{type:'cen',c:[0,0]}],f:'(x; y) → (−x; −y)',
+  ve:'El triángulo pasa al otro lado de O y queda “cabeza abajo”.',pq:'Es un giro de 180° alrededor de O. Por eso O queda justo en el medio de AA′, BB′ y CC′, y los tres segmentos se cruzan ahí.',rc:'O es el punto medio de cada punto y su imagen. Es una rotación de 180°.'},
+ {name:'Simetría axial',P:[5,[-3.2,.5],1.8,25],ops:[ax([0,0],[0,1])],f:'(x; y) → (−x; y)',
+  ve:'Como doblar el papel por el eje: la figura cae del otro lado, dada vuelta.',pq:'Cada punto y su imagen quedan a la misma distancia del eje, sobre una perpendicular a él. El eje es la mediatriz de AA′. Mirá la flechita del centro: cambió de sentido.',rc:'Es la única que da vuelta la figura: A→B→C pasa de antihorario a horario.'},
+ {name:'Simetría axial con eje oblicuo',P:[3,[3,-1.5],1.6,20],ops:[ax([0,0],[1,1])],f:'(x; y) → (y; x)',
+  ve:'El triángulo se refleja en la recta y = x.',pq:'Con el eje y = x, cada punto cambia sus coordenadas de lugar: (3; −1,5) va a (−1,5; 3). Igual que antes, el eje es mediatriz de AA′.',rc:'Eje x: (x; y)→(x; −y). Eje y: (x; y)→(−x; y). Eje y = x: (x; y)→(y; x).'},
+ {name:'Simetrías de los polígonos regulares',sym:1,P:[3,[0,0],3.1,0],ops:[],f:'',
+  ve:'Cada polígono regular gira y cae exactamente sobre sí mismo.',pq:'Un polígono regular de n lados tiene n ejes de simetría y queda igual si lo girás 360°/n: 120° el triángulo, 90° el cuadrado, 72° el pentágono y 60° el hexágono.',rc:'n lados → n ejes y n giros (contando el de 360°).'},
+ {name:'Dos espejos paralelos',P:[4,[-4.4,.5],1.5,20],ops:[ax([-1.5,0],[0,1]),ax([1,0],[0,1])],f:'espejo + espejo paralelo = traslación',corr:false,
+  extra:F=>arrow(cen(F[0]),cen(F[2]),'#ff7a59',1.6,'2d'),
+  ve:'El cuadrado se refleja en un eje y después en otro paralelo.',pq:'La primera simetría da vuelta la figura y la segunda la vuelve a enderezar. El resultado es una traslación del doble de la distancia entre los ejes (acá, 2 × 2,5 = 5).',rc:'Dos ejes paralelos → traslación de 2d, perpendicular a los ejes.'},
+ {name:'Dos espejos que se cortan',P:[3,[3.6,1.2],1.4,10],ops:[ax([0,0],[1,0]),ax([0,0],[1,1])],f:'espejo + espejo cruzado = rotación',corr:false,
+  extra:F=>{const c0=cen(F[0]);return arc([0,0],Math.hypot(...c0),Math.atan2(c0[1],c0[0]),PI/2,'#ff7a59','5 4',1.8)+dot([0,0],EL,.16)},
+  ve:'El triángulo se refleja en el eje x y después en la recta y = x.',pq:'Los ejes forman 45° y se cortan en O. Dos simetrías seguidas equivalen a una rotación con centro O del doble del ángulo: 90°.',rc:'Dos ejes que se cortan → rotación con centro en el cruce y el doble del ángulo entre ellos.'},
+ {name:'El machete',mach:1,P:[3,[-3,-1.5],1.5,10],ops:[],f:'',
+  ve:'Las cuatro isometrías, una tras otra.',pq:'<table><tr><th>Isometría</th><th>Necesita</th><th>Sentido</th><th>Quieto</th></tr><tr><td>Traslación</td><td>vector</td><td>se conserva</td><td>nada</td></tr><tr><td>Rotación</td><td>centro y ángulo</td><td>se conserva</td><td>el centro</td></tr><tr><td>Simetría central</td><td>centro</td><td>se conserva</td><td>el centro</td></tr><tr><td>Simetría axial</td><td>eje</td><td>se invierte</td><td>el eje</td></tr></table>',rc:'Mirá la flechita: si cambió de sentido es axial. Si no, preguntate si los lados quedaron paralelos (traslación) o si giraron (rotación o simetría central).'}
+];
+const MACH=[{type:'tras',v:[6,3]},{type:'rot',c:[0,0],a:120},{type:'cen',c:[0,0]},ax([0,0],[1,1])];
+const aT=new Anim(),svT=$('svT');let si=0,cT=-1;const uiT=bindCtl($('plT'),$('tT'),aT);
+function stepT(){const s=STEPS[si];$('barT').style.width=((si+1)/STEPS.length*100)+'%';$('pasoT').textContent=`Paso ${si+1} de ${STEPS.length}`;
+  $('nameT').textContent=s.name;$('eqT').textContent=s.f;$('veT').textContent=s.ve;$('pqT').innerHTML=s.pq;$('rcT').textContent=s.rc;
+  $('prevT').disabled=si===0;$('nextT').textContent=si===STEPS.length-1?'Ir a los ejercicios →':'Siguiente →';aT.restart();if(reduce)aT.set(1);cT=-1}
+function drawT(now){const s=STEPS[si],t=aT.tick(now),cy=aT.cycle(now);uiT();
+  if(s.sym){const n=3+cy%4,V=verts(n,[0,0],3.1,0);let g=GRID;
+    for(let i=0;i<n;i++){const a=(90+180*i/n)*PI/180,d=[Math.cos(a)*5.6,Math.sin(a)*5.6];g+=line([-d[0],-d[1]],d,ELd,1.3,'6 5')}
+    g+=poly(V,{...WHITE,orient:false})+poly(img({type:'rot',c:[0,0],a:360/n},V,t),{...CORAL,k:1,orient:false,fill:'rgba(255,122,89,.1)'})+dot([0,0],EL,.14);
+    svT.innerHTML=g;if(cT!==n){cT=n;$('eqT').textContent=`${NAMES[n]}: ${n} ejes · giro de ${360/n}°`;$('tagT').textContent=`Girando ${360/n}°`}return}
+  const V=verts(...s.P);let ops=s.ops;
+  if(s.mach){const op=MACH[cy%4];ops=[op];if(cT!==cy%4){cT=cy%4;$('eqT').textContent=ISO[op.type];}}
+  ops=ops.map(o=>o.c==='A'?{...o,c:V[0]}:o);
+  svT.innerHTML=scene(V,ops,t,{corr:s.corr,extra:s.extra});
+  $('tagT').textContent=ops.length>1?(t<.5?'Primer espejo':'Segundo espejo'):ISO[ops[0].type];
+}
+$('prevT').onclick=()=>{if(si>0){si--;stepT()}};
+$('nextT').onclick=()=>{if(si<STEPS.length-1){si++;stepT()}else go('ejercicios')};
+
+/* ---- Ejercicios ---- */
+const svE=$('svE'),aE=new Anim(2000,1600,true),E={mode:'todo',ok:0,tot:0,racha:0,last:''};const uiE=bindCtl($('plE'),$('tE'),aE);
+const rnd=n=>Math.floor(Math.random()*n),pick=a=>a[rnd(a.length)];
+const inside=W=>W.every(p=>Math.abs(p[0])<6.4&&Math.abs(p[1])<6.1);
+function gen(kind){
+  for(let k=0;k<800;k++){
+    const n=3+rnd(4),r=1.3+Math.random()*.5,c=[rnd(9)-4,rnd(9)-4],V=verts(n,c,r,rnd(24)*15),type=pick(['tras','rot','cen','ax']);let op;
+    if(type==='tras'){const v=[rnd(11)-5,rnd(11)-5];if(Math.hypot(...v)<3)continue;op={type,v}}
+    if(type==='rot')op={type,c:[rnd(9)-4,rnd(9)-4],a:pick(kind==='cual'?[60,90,120,-90,-60,-120]:[60,90,120,180,-90,-60,-120])};
+    if(type==='cen')op={type,c:[rnd(9)-4,rnd(9)-4]};
+    if(type==='ax')op=ax([rnd(7)-3,rnd(7)-3],pick([[1,0],[0,1],[1,1],[1,-1]]));
+    const W=img(op,V);if(!inside(V)||!inside(W)||dist(cen(V),cen(W))<2*r+.4)continue;
+    if(type+n===E.last)continue;E.last=type+n;return{n,V,op,W}}
+}
+function newE(){const kind=E.mode==='todo'?(Math.random()<.5?'cual':'dato'):E.mode;
+  Object.assign(E,{kind,...gen(kind),done:false,ans:null,u:{}});$('ctlE').hidden=true;aE.set(1);
+  $('fbE').className='card fb';$('chkE').disabled=false;
+  if(kind==='cual'){$('askE').innerHTML=`<b>¿Qué isometría transforma la figura blanca en la coral?</b>`;
+    $('optsE').innerHTML=Object.entries(ISO).map(([k,v])=>`<button class="opt" data-o="${k}">${v}</button>`).join('');$('angE').innerHTML='';$('tagE').textContent=NAMES[E.n]+' y su imagen'}
+  else{$('optsE').innerHTML='';const t=E.op.type;
+    $('askE').innerHTML=`Es una <b>${ISO[t].toLowerCase()}</b>. `+({tras:'Tocá la cuadrícula donde termina el vector v si arranca en el origen O.',rot:'Tocá el centro de giro y elegí el ángulo (+ es antihorario).',cen:'Tocá el centro de simetría.',ax:'Tocá dos puntos del eje.'})[t];
+    $('angE').innerHTML=t==='rot'?[60,90,120,180,-60,-90,-120].map(a=>`<button class="opt" data-a="${a}">${a>0?'+':'−'}${Math.abs(a)}°</button>`).join(''):'';
+    $('tagE').textContent='Tocá la cuadrícula'}
+  drawE(performance.now(),true);score()}
+function userOp(){const u=E.u,t=E.op.type;
+  if(t==='tras'&&u.p)return{type:'tras',v:u.p};if(t==='rot'&&u.p&&u.a)return{type:'rot',c:u.p,a:u.a};
+  if(t==='cen'&&u.p)return{type:'cen',c:u.p};if(t==='ax'&&u.q&&u.q.length===2&&dist(u.q[0],u.q[1])>0)return ax(u.q[0],sub(u.q[1],u.q[0]));return null}
+let keyE='';
+function drawE(now,force){const t=E.done?aE.tick(now):1;if(E.done)uiE();
+  const k=t+'|'+JSON.stringify(E.u)+E.done;if(!force&&k===keyE)return;keyE=k;
+  let s;
+  if(E.done)s=scene(E.V,[E.op],t);
+  else{s=GRID+poly(E.W,{...CORAL,k:1})+poly(E.V,WHITE);
+    if(E.kind==='dato'){const u=E.u,uo=userOp();
+      if(u.p){s+=E.op.type==='tras'?arrow([0,0],u.p,EL,2.4,'v'):dot(u.p,EL,.17)}
+      if(u.q){u.q.forEach(p=>s+=dot(p,EL,.15));if(uo)s+=element(uo)}
+      if(uo)s+=poly(img(uo,E.V),{col:'#b8c0ff',fill:'none',dash:1,lab:false,orient:false,w:2})}}
+  svE.innerHTML=s}
+function score(){$('scoreE').textContent=`${E.ok}/${E.tot} bien · racha ${E.racha}`}
+const HINT={ax:'Mirá la flechita del centro: en la imagen gira al revés. Solo la simetría axial da vuelta la figura.',
+  tras:'Fijate que cada lado quedó paralelo a su imagen y A→A′, B→B′ apuntan igual: la figura solo se deslizó.',
+  cen:'Fijate que AA′, BB′ y CC′ se cruzan en un mismo punto, que es el punto medio de cada uno.',
+  rot:'La figura conserva el sentido pero giró: los lados no quedaron paralelos, y AA′, BB′ no se cortan en su punto medio.'};
+const HINTD={tras:'Mirá cuánto se corre A hasta A′ en horizontal y en vertical: ese es el vector.',rot:'El centro está a la misma distancia de A y de A′, y también de B y de B′ (está sobre las mediatrices).',
+  cen:'El centro es el punto medio de AA′.',ax:'El eje es la mediatriz de AA′: pasa por su punto medio y es perpendicular.'};
+function win(msg){E.ok++;E.racha++;E.done=true;$('chkE').disabled=true;$('ctlE').hidden=false;aE.restart();
+  $('fbE').className='card fb on good';$('fbE').innerHTML=`<b style="color:var(--ok)">¡Bien!</b> ${msg}`;$('tagE').textContent=ISO[E.op.type]}
+function describe(op){switch(op.type){case'tras':return`El vector es v = (${fmt(op.v[0])}; ${fmt(op.v[1])}).`;
+  case'rot':return`Centro (${fmt(op.c[0])}; ${fmt(op.c[1])}), ${Math.abs(op.a)}° ${op.a>0?'antihorario':'horario'}.`;
+  case'cen':return`Centro (${fmt(op.c[0])}; ${fmt(op.c[1])}).`;case'ax':return`Eje: ${axisEq(op.p,[op.p[0]+op.d[0],op.p[1]+op.d[1]])}.`}}
+$('optsE').onclick=e=>{const b=e.target.closest('[data-o]');if(!b||E.done)return;E.ans=b.dataset.o;document.querySelectorAll('[data-o]').forEach(x=>x.classList.toggle('on',x===b))};
+$('angE').onclick=e=>{const b=e.target.closest('[data-a]');if(!b||E.done)return;E.u={...E.u,a:+b.dataset.a};document.querySelectorAll('[data-a]').forEach(x=>x.classList.toggle('on',x===b));drawE(0,true)};
+$('chkE').onclick=()=>{const fb=$('fbE');
+  if(E.kind==='cual'){if(!E.ans){fb.className='card fb on bad';fb.textContent='Elegí una de las cuatro opciones.';return}
+    E.tot++;if(E.ans===E.op.type)win(describe(E.op));else{E.racha=0;fb.className='card fb on bad';fb.innerHTML=`<b style="color:var(--coral)">No es ${ISO[E.ans].toLowerCase()}.</b> ${HINT[E.op.type]}`}}
+  else{const uo=userOp();if(!uo){fb.className='card fb on bad';fb.textContent=E.op.type==='rot'?'Falta tocar el centro o elegir el ángulo.':E.op.type==='ax'?'Tocá dos puntos distintos del eje.':'Tocá un punto de la cuadrícula.';return}
+    E.tot++;const W=img(uo,E.V);if(W.every((p,i)=>dist(p,E.W[i])<.05))win(describe(E.op));
+    else{E.racha=0;fb.className='card fb on bad';fb.innerHTML=`<b style="color:var(--coral)">Todavía no.</b> Tu imagen es la punteada lavanda. ${HINTD[E.op.type]}`}}
+  score()};
+$('newE').onclick=newE;
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{E.mode=b.dataset.m;document.querySelectorAll('[data-m]').forEach(x=>x.classList.toggle('on',x===b));newE()});
+function toW(sv,e){const p=sv.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(sv.getScreenCTM().inverse());return[q.x,-q.y]}
+const snap=(p,g)=>[Math.round(p[0]/g)*g,Math.round(p[1]/g)*g];
+svE.addEventListener('pointerdown',e=>{if(E.kind!=='dato'||E.done)return;const p=snap(toW(svE,e),1);
+  if(E.op.type==='ax'){const q=E.u.q&&E.u.q.length<2?[...E.u.q,p]:[p];E.u={q}}else E.u={...E.u,p};$('fbE').className='card fb';drawE(0,true)});
+
+/* ---- Laboratorio ---- */
+const svL=$('svL'),aL=new Anim(1600,0,false);aL.play=false;aL.t=1;const uiL=bindCtl($('plL'),$('tL'),aL,()=>drawL(performance.now(),true));
+const LB={n:5,r:1.6,c:[-3.5,1.5],rot:0,type:'rot',v0:[-4,-4.5],v1:[1,-3],rc:[0.5,0],a:72,e0:[0,-3],e1:[0,3],k:1,tr:true};
+function axisEq(p,q){const dx=q[0]-p[0],dy=q[1]-p[1];if(Math.abs(dx)<1e-9)return`x = ${fmt(p[0])}`;const m=dy/dx,b=p[1]-m*p[0];
+  if(Math.abs(m)<1e-9)return`y = ${fmt(b)}`;const mm=Math.abs(m-1)<1e-9?'':Math.abs(m+1)<1e-9?'−':fmt(m);return`y = ${mm}x`+(Math.abs(b)<1e-9?'':b>0?` + ${fmt(b)}`:` − ${fmt(-b)}`)}
+const pm=(v,n)=>Math.abs(n)<1e-9?v:`${v} ${n>0?'+':'−'} ${fmt(Math.abs(n))}`,mx=(n,v)=>Math.abs(n)<1e-9?'−'+v:`${fmt(n)} − ${v}`;
+function opL(){switch(LB.type){case'tras':return{type:'tras',v:sub(LB.v1,LB.v0)};case'rot':return{type:'rot',c:LB.rc,a:LB.a};case'cen':return{type:'cen',c:LB.rc};default:return ax(LB.e0,sub(LB.e1,LB.e0))}}
+function rule(op){
+  if(op.type==='tras')return`(x; y) → (${pm('x',op.v[0])}; ${pm('y',op.v[1])})`;
+  if(op.type==='cen')return`(x; y) → (${mx(2*op.c[0],'x')}; ${mx(2*op.c[1],'y')})`;
+  if(op.type==='rot'){const a=((op.a%360)+360)%360,o=!op.c[0]&&!op.c[1];if(o&&a===90)return'(x; y) → (−y; x)';if(o&&a===270)return'(x; y) → (y; −x)';if(o&&a===180)return'(x; y) → (−x; −y)';
+    return`centro (${fmt(op.c[0])}; ${fmt(op.c[1])}), ${Math.abs(op.a)}° ${op.a>=0?'antihorario':'horario'}`}
+  const d=op.d,p=op.p;if(Math.abs(d[0])<1e-9)return`eje x = ${fmt(p[0])}: (x; y) → (${mx(2*p[0],'x')}; y)`;
+  const m=d[1]/d[0],b=p[1]-m*p[0];if(Math.abs(m)<1e-9)return`eje y = ${fmt(b)}: (x; y) → (x; ${mx(2*b,'y')})`;
+  if(Math.abs(m-1)<1e-9)return`eje ${axisEq(p,[p[0]+1,p[1]+1])}: (x; y) → (${pm('y',-b)}; ${pm('x',b)})`;
+  if(Math.abs(m+1)<1e-9)return`eje ${axisEq(p,[p[0]+1,p[1]-1])}: (x; y) → (${mx(b,'y')}; ${mx(b,'x')})`;
+  return'eje '+axisEq(p,[p[0]+d[0],p[1]+d[1]])}
+const handle=(p,h)=>`<circle cx="${S(p[0])}" cy="${S(-p[1])}" r=".24" fill="${EL}" stroke="#0d111a" stroke-width="2" ${NS}/><circle cx="${S(p[0])}" cy="${S(-p[1])}" r=".62" fill="transparent" data-h="${h}" style="cursor:grab"/>`;
+let keyL='';
+function drawL(now,force){const t=aL.tick(now);uiL();const k=t+JSON.stringify(LB);if(!force&&k===keyL)return;keyL=k;
+  const V=verts(LB.n,LB.c,LB.r,LB.rot),op=opL(),F=[V];for(let i=0;i<LB.k;i++)F.push(img(op,F[i],t));const W1=img(op,V);
+  let s=GRID;
+  s+=op.type==='tras'?arrow(LB.v0,LB.v1,EL,2.4,'v'):element(op,V,W1);
+  if(LB.tr&&t>=1)s+=corr(op,V,F[1]);
+  for(let i=LB.k;i>=1;i--)s+=poly(F[i],{...CORAL,k:i===1?1:0,lab:i===1,op:i===1?1:Math.max(.35,1-i*.08)});
+  s+=poly(V,{...WHITE,h:'fig'});
+  if(op.type==='tras')s+=handle(LB.v0,'v0')+handle(LB.v1,'v1');else if(op.type==='ax')s+=handle(LB.e0,'e0')+handle(LB.e1,'e1');else s+=handle(LB.rc,'rc');
+  svL.innerHTML=s;
+  const same=Math.sign(area(V))===Math.sign(area(W1));
+  const rows=V.map((p,i)=>`<tr><td>${LET[i]} <span class="num">(${fmt(p[0])}; ${fmt(p[1])})</span></td><td>→ ${LET[i]}′ <span class="num">(${fmt(W1[i][0])}; ${fmt(W1[i][1])})</span></td></tr>`).join('');
+  const fixed={tras:'ningún punto',rot:'el centro O',cen:'el centro O',ax:'todos los puntos del eje'}[op.type];
+  $('infoL').innerHTML=`<b style="font-size:17px">${ISO[op.type]} de un ${NAMES[LB.n].toLowerCase()}</b><div class="eq" style="font-size:18px;margin:4px 0">${rule(op)}</div>
+   <div>Lado: AB = ${fmt(dist(V[0],V[1]))} → A′B′ = ${fmt(dist(W1[0],W1[1]))} ✓</div><div>Sentido: ${same?'se conserva ↺ → ↺':'se invierte ↺ → ↻'} · Queda quieto: ${fixed}</div>
+   <table>${rows}</table>`;
+}
+function syncL(){
+  $('typL').innerHTML=Object.entries(ISO).map(([k,v])=>`<button class="opt${LB.type===k?' on':''}" data-t="${k}">${v}</button>`).join('');
+  $('polL').innerHTML=[3,4,5,6].map(n=>`<button class="opt${LB.n===n?' on':''}" data-n="${n}">${NAMES[n]}</button>`).join('');
+  $('rL').value=LB.r;$('rvL').textContent=fmt(LB.r);$('roL').value=LB.rot;$('rovL').textContent=LB.rot+'°';
+  $('aL').value=LB.a;$('avL').textContent=LB.a+'°';$('angRowL').hidden=LB.type!=='rot';$('kL').value=LB.k;$('kvL').textContent=LB.k;
+  $('trL').classList.toggle('on',LB.tr);drawL(performance.now(),true)}
+const PRE={roseton:{type:'rot',n:5,r:1.2,c:[0,3],rot:0,rc:[0,0],a:45,k:7,tr:false},friso:{type:'tras',n:3,r:1,c:[-6,0],rot:0,v0:[-6,-2.5],v1:[-4,-2.5],k:6,tr:false},espejo:{type:'ax',n:6,r:1.6,c:[-3,1],rot:15,e0:[-1,-3],e1:[1,3],k:1,tr:true}};
+$('labSide').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.t)LB.type=d.t;else if(d.n)LB.n=+d.n;else if(b.id==='trL')LB.tr=!LB.tr;else if(d.pre)Object.assign(LB,PRE[d.pre]);else return;
+  if(d.t||d.pre){aL.restart()}syncL()});
+$('labSide').addEventListener('input',e=>{const id=e.target.id,v=+e.target.value;if(id==='rL')LB.r=v;else if(id==='roL')LB.rot=v;else if(id==='aL')LB.a=v;else if(id==='kL')LB.k=v;else return;syncL()});
+let drag=null,off=[0,0];
+svL.addEventListener('pointerdown',e=>{const h=e.target.dataset&&e.target.dataset.h;if(!h)return;drag=h;svL.setPointerCapture(e.pointerId);const w=toW(svL,e);off=h==='fig'?sub(LB.c,w):[0,0];e.preventDefault()});
+svL.addEventListener('pointermove',e=>{if(!drag)return;const w=toW(svL,e),p=snap([Math.max(-7,Math.min(7,w[0]+off[0])),Math.max(-6.5,Math.min(6.5,w[1]+off[1]))],.5);
+  const key=drag==='fig'?'c':drag;if(LB[key][0]===p[0]&&LB[key][1]===p[1])return;LB[key]=p;drawL(performance.now(),true)});
+const endD=()=>drag=null;svL.addEventListener('pointerup',endD);svL.addEventListener('pointercancel',endD);
+
+/* ---- pestañas y bucle ---- */
+const TABS=['teoria','ejercicios','laboratorio'];
+function go(name,push=true){if(!TABS.includes(name))name='teoria';
+  TABS.forEach(n=>{$('p-'+n).hidden=n!==name;document.querySelector(`[data-tab="${n}"]`).setAttribute('aria-selected',n===name)});
+  if(push&&location.hash!=='#'+name)try{history.replaceState(null,'','#'+name)}catch(e){}}
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>go(b.dataset.tab));
+addEventListener('hashchange',()=>go(location.hash.slice(1),false));
+addEventListener('keydown',e=>{if($('p-teoria').hidden||e.target.tagName==='INPUT')return;if(e.key==='ArrowRight')$('nextT').click();if(e.key==='ArrowLeft')$('prevT').click()});
+stepT();newE();syncL();go(location.hash.slice(1)||'teoria',false);
+function loop(now){try{if(!$('p-teoria').hidden)drawT(now);if(!$('p-ejercicios').hidden)drawE(now);if(!$('p-laboratorio').hidden)drawL(now)}catch(err){console.error(err)}requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
